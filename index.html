@@ -1,12 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
-  
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lookout</title>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-  
 <style>
 :root{--navy:#14264a;--gold:#e8b830;--white:#fff;--mist:#f2f4f8;--line:#cbd3e1}
 *{box-sizing:border-box}
@@ -33,7 +31,6 @@ footer{padding-top:24px;padding-bottom:24px;font-size:.9rem}
 a{color:var(--navy)}
 </style>
 </head>
-  
 <body>
 <header><div class="wrap">
   <h1>Lookout</h1>
@@ -41,6 +38,7 @@ a{color:var(--navy)}
   <nav><a href="#check">Check a message</a><a href="#practice">Practice</a><a href="#secure">Secure your accounts</a><a href="#help">Get help</a></nav>
 </div></header>
 
+<main class="wrap">
 <section id="check">
   <h2>Check a message</h2>
   <p>Paste a text, email or DM. It is checked on your device and never sent anywhere.</p>
@@ -66,7 +64,7 @@ a{color:var(--navy)}
   <progress id="bar" max="6" value="0" aria-label="Checklist progress"></progress>
   <div id="list"></div>
 </section>
-  
+
 <section id="help">
   <h2>If something already happened</h2>
   <p>It is not your fault. Scammers practice this. Acting quickly helps.</p>
@@ -77,12 +75,93 @@ a{color:var(--navy)}
   <h3>Someone is threatening to share photos of you</h3>
   <p>Do not pay or send more. Save the messages, report and block the account, and tell an adult you trust. If you are under 18, contact the <a href="https://report.cybertip.org" target="_blank" rel="noopener">CyberTipline</a> and use <a href="https://takeitdown.ncmec.org" target="_blank" rel="noopener">Take It Down</a>. If you are in danger, call emergency services.</p>
 </section>
-  
-<main class="wrap">
 </main>
 <footer class="wrap">Lookout is a learning tool. It can miss scams, so when unsure, contact the company or person through a number or website you already know.</footer>
 
 <script>
+const $ = id => document.getElementById(id);
+
+const rules = [
+  [/urgent|immediately|right now|within \d+ (hours?|minutes?)|expires?|act (now|fast)|last chance/i, "Pressure to act fast"],
+  [/password|verification code|one.?time code|6.?digit|social security|\bssn\b|bank (details|info)|log ?in to (verify|confirm)|verify your/i, "Mentions private information or login codes"],
+  [/gift ?cards?|crypto|bitcoin|\bwire\b|zelle|cash ?app|venmo|(processing|application|registration) fee|deposit (the|this) check/i, "Mentions money or an unusual way to pay"],
+  [/you('ve| have)? (won|been selected)|congratulations|guaranteed|free (money|iphone|laptop)|no experience|\$\d+ (a|per) (day|hour|week)/i, "Offer that sounds too good to be true"],
+  [/bit\.ly|tinyurl|https?:\/\/\d|http:\/\/|click (here|this|the link)/i, "Suspicious or hidden link"],
+  [/don'?t tell|keep this (secret|between us)|send (me )?(a )?(pic|photo)/i, "Asks for secrecy or photos"],
+  [/suspended|locked|arrest|legal action|or else/i, "Uses threats to scare you"]
+];
+
+$("run").onclick = () => {
+  const text = $("msg").value.trim().replace(/’/g, "'");
+  if (!text) { $("result").innerHTML = '<div class="box">Paste a message first.</div>'; return; }
+  const found = rules.filter(r => r[0].test(text)).map(r => r[1]);
+  const level = found.length >= 2 ? "High risk" : found.length ? "Be careful" : "No common warning signs found";
+  const advice = found.length
+    ? "Do not click, reply or pay yet. Check with the sender another way."
+    : "This does not prove it is safe. Check who sent it before you act.";
+  $("result").innerHTML = `<div class="box"><h3>${level}</h3><ul>${found.map(f => `<li>${f}</li>`).join("")}</ul><p>${advice}</p></div>`;
+};
+$("sample").onclick = () => {
+  $("msg").value = "Congratulations! You have been selected for a $2,000 student scholarship. Pay the $25 processing fee within 24 hours: http://bit.ly/claim-now";
+  $("run").click();
+};
+
+const quiz = [
+  ["“We loved your profile! Remote internship, $40 per hour, no interview. We will send a check so you can buy equipment from our vendor.”", true, "This is a fake check scam. The check bounces after you have already paid the vendor."],
+  ["Your teacher posts in your class portal: “Reading for Monday is chapter 4.”", false, "It comes through a channel you know and asks for nothing sensitive."],
+  ["“Hey it’s me, I got locked out. Can you send me the code that was just texted to you?”", true, "That code can unlock your account. Never share it, even with a friend."],
+  ["You ask to reset your password, and an email from that site arrives a few seconds later.", false, "You started it. Still check the web address before typing anything."],
+  ["“Your package is held. Pay a $1.99 fee at this link today.”", true, "The small fee is a way to steal your card number. Check tracking on the official site."]
+];
+let i = 0, right = 0;
+const count = () => $("count").textContent = `Message ${i + 1} of ${quiz.length}. Score: ${right}`;
+function show() {
+  count();
+  $("q").textContent = quiz[i][0];
+  $("why").textContent = "";
+  $("next").hidden = true;
+  $("scam").disabled = $("safe").disabled = false;
+}
+function answer(saidScam) {
+  const [, isScam, why] = quiz[i];
+  const ok = saidScam === isScam;
+  if (ok) right++;
+  $("why").textContent = (ok ? "Correct. " : "Not quite. ") + why;
+  count();
+  $("scam").disabled = $("safe").disabled = true;
+  $("next").hidden = false;
+  $("next").textContent = i === quiz.length - 1 ? "Start over" : "Next message";
+}
+$("scam").onclick = () => answer(true);
+$("safe").onclick = () => answer(false);
+$("next").onclick = () => {
+  i = (i + 1) % quiz.length;
+  if (i === 0) right = 0;
+  show();
+};
+show();
+
+const tasks = ["Use a different password for email, school and banking", "Turn on two-step login", "Set social media accounts to private", "Stop sharing your location with people you don’t know", "Update your phone and apps", "Pick a trusted person to ask when a message feels off"];
+let done = [];
+try { done = JSON.parse(localStorage.getItem("lookout")) || []; } catch (e) {}
+function progress() {
+  $("bar").value = done.length;
+  $("score").textContent = `${done.length} of ${tasks.length} done`;
+}
+tasks.forEach((t, n) => {
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = done.includes(n);
+  box.onchange = () => {
+    done = box.checked ? [...done, n] : done.filter(x => x !== n);
+    try { localStorage.setItem("lookout", JSON.stringify(done)); } catch (e) {}
+    progress();
+  };
+  label.append(box, t);
+  $("list").append(label);
+});
+progress();
 </script>
 </body>
 </html>
