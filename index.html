@@ -48,6 +48,24 @@ a{color:var(--navy)}
   <button class="main" id="run">Check message</button><button id="sample">Try an example</button>
   <div id="result" aria-live="polite"></div>
 </section>
+
+<section id="practice">
+  <h2>Scam or safe?</h2>
+  <p id="count"></p>
+  <div class="box">
+    <p class="message" id="q"></p>
+    <button id="scam">Scam</button><button id="safe">Safe</button>
+    <p id="why" aria-live="polite"></p>
+    <button class="main" id="next" hidden>Next message</button>
+  </div>
+</section>
+
+<section id="secure">
+  <h2>Secure your accounts</h2>
+  <p id="score"></p>
+  <progress id="bar" max="6" value="0" aria-label="Checklist progress"></progress>
+  <div id="list"></div>
+</section>
   
 <section id="help">
   <h2>If something already happened</h2>
